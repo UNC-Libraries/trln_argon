@@ -17,7 +17,13 @@ module SolrCaching
           cache_state = 'cache miss'
           serialize_solr_response(search_service.search_results)
         end
-        deserialize_solr_response(cached)
+        deserialized = deserialize_solr_response(cached)
+        if deserialized
+          deserialized
+        else
+          cache_state = 'cache invalid'
+          search_service.search_results
+        end
       else # not cacheable
         search_service.search_results
       end
@@ -50,7 +56,13 @@ module SolrCaching
           cache_state = 'cache miss'
           serialize_solr_response(advanced_search_form_data)
         end
-        deserialize_solr_response(cached)
+        deserialized = deserialize_solr_response(cached)
+        if deserialized
+          deserialized
+        else
+          cache_state = 'cache invalid'
+          advanced_search_form_data
+        end
       else # not cacheable
         advanced_search_form_data
       end
@@ -99,8 +111,16 @@ module SolrCaching
   end
 
   def deserialize_solr_response(cached)
-    Blacklight::Solr::Response.new(cached[:data],
-                                   cached[:request_params],
+    return cached if cached.is_a?(Blacklight::Solr::Response)
+    return unless cached.respond_to?(:to_h)
+
+    cached_hash = cached.to_h.with_indifferent_access
+    data = cached_hash[:data]
+    request_params = cached_hash[:request_params]
+    return unless data.is_a?(Hash) && request_params.is_a?(Hash)
+
+    Blacklight::Solr::Response.new(data,
+                                   request_params,
                                    blacklight_config: blacklight_config)
   end
 
@@ -112,6 +132,8 @@ module SolrCaching
       logger.info "Cache hit: Got Solr response from cache for key: #{cache_key}"
     when 'cache miss'
       logger.info "Cache miss: Generated Solr response for cache key: #{cache_key}"
+    when 'cache invalid'
+      logger.warn "Cache invalid: Regenerated Solr response for cache key: #{cache_key}"
     end
   end
 end
