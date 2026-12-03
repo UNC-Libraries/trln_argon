@@ -10,8 +10,10 @@ RSpec.describe SolrCaching do
       def blacklight_config
         @blacklight_config ||= Blacklight::Configuration.new
       end
-    end
-  end
+
+       attr_accessor :search_service, :request, :advanced_search_form_data
+     end
+   end
 
   describe '#deserialize_solr_response' do
     let(:response) do
@@ -64,7 +66,7 @@ RSpec.describe SolrCaching do
     before do
       allow(instance).to receive(:cache_key).with('cached_catalog_index').and_return(cache_key)
       allow(instance).to receive(:solr_cache_exp_time).and_return(5.minutes)
-      allow(instance).to receive(:search_service).and_return(search_service)
+      instance.search_service = search_service
       allow(search_service).to receive(:search_results).and_return(response)
       allow(instance).to receive(:log_cache_state)
       allow(instance).to receive(:respond_to)
@@ -97,10 +99,10 @@ RSpec.describe SolrCaching do
     end
 
     before do
-      allow(instance).to receive(:request).and_return(double(method: :get))
+      instance.request = double(method: :get)
       allow(instance).to receive(:cache_key).with('cached_advanced_index').and_return(cache_key)
       allow(instance).to receive(:solr_cache_exp_time).and_return(5.minutes)
-      allow(instance).to receive(:advanced_search_form_data).and_return(response)
+      instance.advanced_search_form_data = response
       allow(instance).to receive(:log_cache_state)
       allow(Rails.configuration.action_controller).to receive(:perform_caching).and_return(true)
       Rails.cache.write(cache_key, { invalid: true }, expires_in: 5.minutes)
