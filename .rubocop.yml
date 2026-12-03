@@ -65,6 +65,7 @@ Metrics/MethodLength:
 
 Metrics/ModuleLength:
   Exclude:
+    - 'lib/trln_argon/controller_override/solr_caching.rb'
     - 'lib/trln_argon/controller_override.rb'
     - 'lib/trln_argon/fields.rb'
     - 'lib/trln_argon/view_helpers/trln_argon_helper.rb'
