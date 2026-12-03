@@ -114,15 +114,16 @@ module SolrCaching
 
   def deserialize_solr_response(cached)
     return cached if cached.is_a?(Blacklight::Solr::Response)
-    return unless cached.respond_to?(:to_h)
+    return unless cached.is_a?(Hash)
 
-    cached_hash = cached.to_h.with_indifferent_access
+    cached_hash = cached.with_indifferent_access
     data = cached_hash[:data]
     request_params = cached_hash[:request_params]
     return unless data.is_a?(Hash) && request_params.is_a?(Hash)
 
     Blacklight::Solr::Response.new(data,
                                    request_params,
+                                   document_model: blacklight_config.document_model,
                                    blacklight_config: blacklight_config)
   end
 

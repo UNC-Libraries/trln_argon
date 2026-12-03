@@ -18,6 +18,7 @@ RSpec.describe SolrCaching do
       Blacklight::Solr::Response.new(
         { 'response' => { 'numFound' => 1 } },
         { 'q' => '*:*' },
+        document_model: instance.blacklight_config.document_model,
         blacklight_config: instance.blacklight_config
       )
     end
