@@ -74,7 +74,8 @@ class TestAppGenerator < Rails::Generators::Base
     say_status('info', '========================================', :magenta)
 
     create_file 'app/assets/javascripts/application.js', <<~JAVASCRIPT
-       //= require bootstrap
+      //= require jquery3 
+      //= require bootstrap
       //= require blacklight/blacklight
       //= require_tree .
     JAVASCRIPT
