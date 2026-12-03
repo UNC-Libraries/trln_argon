@@ -22,7 +22,11 @@ module SolrCaching
           deserialized
         else
           cache_state = 'cache invalid'
-          search_service.search_results
+          response = search_service.search_results
+          Rails.cache.write(cat_index_cache_key,
+                            serialize_solr_response(response),
+                            expires_in: solr_cache_exp_time)
+          response
         end
       else # not cacheable
         search_service.search_results
@@ -62,7 +66,11 @@ module SolrCaching
           deserialized
         else
           cache_state = 'cache invalid'
-          advanced_search_form_data
+          response = advanced_search_form_data
+          Rails.cache.write(adv_index_cache_key,
+                            serialize_solr_response(response),
+                            expires_in: solr_cache_exp_time)
+          response
         end
       else # not cacheable
         advanced_search_form_data

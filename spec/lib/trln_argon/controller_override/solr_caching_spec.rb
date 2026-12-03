@@ -48,4 +48,73 @@ RSpec.describe SolrCaching do
       expect(instance.send(:deserialize_solr_response, ['2026-12-02'])).to be_nil
     end
   end
+
+  describe '#cached_catalog_index' do
+    let(:cache_key) { 'solr-caching-spec/catalog' }
+    let(:response) do
+      Blacklight::Solr::Response.new(
+        { 'response' => { 'numFound' => 1 } },
+        { 'q' => '*:*' },
+        document_model: instance.blacklight_config.document_model,
+        blacklight_config: instance.blacklight_config
+      )
+    end
+    let(:search_service) { instance_double('SearchService') }
+
+    before do
+      allow(instance).to receive(:cache_key).with('cached_catalog_index').and_return(cache_key)
+      allow(instance).to receive(:solr_cache_exp_time).and_return(5.minutes)
+      allow(instance).to receive(:search_service).and_return(search_service)
+      allow(search_service).to receive(:search_results).and_return(response)
+      allow(instance).to receive(:log_cache_state)
+      allow(instance).to receive(:respond_to)
+      allow(Rails.configuration.action_controller).to receive(:perform_caching).and_return(true)
+      Rails.cache.write(cache_key, { invalid: true }, expires_in: 5.minutes)
+    end
+
+    after { Rails.cache.delete(cache_key) }
+
+    it 'replaces an invalid cached response' do
+      instance.cached_catalog_index
+
+      expect(search_service).to have_received(:search_results)
+      expect(Rails.cache.read(cache_key)).to eq(
+        data: response.to_hash,
+        request_params: response.request_params.to_hash
+      )
+    end
+  end
+
+  describe '#cached_advanced_index' do
+    let(:cache_key) { 'solr-caching-spec/advanced' }
+    let(:response) do
+      Blacklight::Solr::Response.new(
+        { 'response' => { 'numFound' => 1 } },
+        { 'q' => '*:*' },
+        document_model: instance.blacklight_config.document_model,
+        blacklight_config: instance.blacklight_config
+      )
+    end
+
+    before do
+      allow(instance).to receive(:request).and_return(double(method: :get))
+      allow(instance).to receive(:cache_key).with('cached_advanced_index').and_return(cache_key)
+      allow(instance).to receive(:solr_cache_exp_time).and_return(5.minutes)
+      allow(instance).to receive(:advanced_search_form_data).and_return(response)
+      allow(instance).to receive(:log_cache_state)
+      allow(Rails.configuration.action_controller).to receive(:perform_caching).and_return(true)
+      Rails.cache.write(cache_key, { invalid: true }, expires_in: 5.minutes)
+    end
+
+    after { Rails.cache.delete(cache_key) }
+
+    it 'replaces an invalid cached response' do
+      instance.cached_advanced_index
+
+      expect(Rails.cache.read(cache_key)).to eq(
+        data: response.to_hash,
+        request_params: response.request_params.to_hash
+      )
+    end
+  end
 end
