@@ -11,7 +11,13 @@ RSpec.describe SolrCaching do
         @blacklight_config ||= Blacklight::Configuration.new
       end
 
-       attr_accessor :search_service, :request, :advanced_search_form_data
+      attr_accessor :search_service, :request, :advanced_search_form_data
+
+      # cached_catalog_index delegates format rendering to the controller's
+      # respond_to method. This test class has no formats to render.
+      def respond_to(*)
+        nil
+      end
      end
    end
 
@@ -69,7 +75,6 @@ RSpec.describe SolrCaching do
       instance.search_service = search_service
       allow(search_service).to receive(:search_results).and_return(response)
       allow(instance).to receive(:log_cache_state)
-      allow(instance).to receive(:respond_to)
       allow(Rails.configuration.action_controller).to receive(:perform_caching).and_return(true)
       Rails.cache.write(cache_key, { invalid: true }, expires_in: 5.minutes)
     end
