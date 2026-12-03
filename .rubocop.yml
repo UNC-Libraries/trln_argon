@@ -20,6 +20,7 @@ AllCops:
     - 'trln_argon.gemspec'
     - 'lib/trln_argon/argon_search_builder/add_query_to_solr.rb'
     - 'lib/generators/trln_argon/remove_solr_marc_generator.rb'
+    - 'spec/lib/trln_argon/controller_override/solr_caching_spec.rb'
 
 Style/Documentation:
   Enabled: false
@@ -65,6 +66,7 @@ Metrics/MethodLength:
 
 Metrics/ModuleLength:
   Exclude:
+    - 'lib/trln_argon/controller_override/solr_caching.rb'
     - 'lib/trln_argon/controller_override.rb'
     - 'lib/trln_argon/fields.rb'
     - 'lib/trln_argon/view_helpers/trln_argon_helper.rb'

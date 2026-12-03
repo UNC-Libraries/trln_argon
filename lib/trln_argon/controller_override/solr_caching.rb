@@ -13,9 +13,20 @@ module SolrCaching
     @response =
       if cat_index_cache_key.present? && Rails.configuration.action_controller.perform_caching
         cache_state = 'cacheable'
-        Rails.cache.fetch(cat_index_cache_key, expires_in: solr_cache_exp_time) do
+        cached = Rails.cache.fetch(cat_index_cache_key, expires_in: solr_cache_exp_time) do
           cache_state = 'cache miss'
-          search_service.search_results
+          serialize_solr_response(search_service.search_results)
+        end
+        deserialized = deserialize_solr_response(cached)
+        if deserialized
+          deserialized
+        else
+          cache_state = 'cache invalid'
+          response = search_service.search_results
+          Rails.cache.write(cat_index_cache_key,
+                            serialize_solr_response(response),
+                            expires_in: solr_cache_exp_time)
+          response
         end
       else # not cacheable
         search_service.search_results
@@ -37,6 +48,7 @@ module SolrCaching
   end
   # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
+  # rubocop:disable Metrics/MethodLength
   def cached_advanced_index
     return if request.method == :post
 
@@ -45,9 +57,20 @@ module SolrCaching
     @response =
       if adv_index_cache_key.present? && Rails.configuration.action_controller.perform_caching
         cache_state = 'cacheable'
-        Rails.cache.fetch(adv_index_cache_key, expires_in: solr_cache_exp_time) do
+        cached = Rails.cache.fetch(adv_index_cache_key, expires_in: solr_cache_exp_time) do
           cache_state = 'cache miss'
-          advanced_search_form_data
+          serialize_solr_response(advanced_search_form_data)
+        end
+        deserialized = deserialize_solr_response(cached)
+        if deserialized
+          deserialized
+        else
+          cache_state = 'cache invalid'
+          response = advanced_search_form_data
+          Rails.cache.write(adv_index_cache_key,
+                            serialize_solr_response(response),
+                            expires_in: solr_cache_exp_time)
+          response
         end
       else # not cacheable
         advanced_search_form_data
@@ -55,6 +78,7 @@ module SolrCaching
 
     log_cache_state(cache_state, adv_index_cache_key)
   end
+  # rubocop:enable Metrics/MethodLength
 
   private
 
@@ -87,6 +111,30 @@ module SolrCaching
       end
   end
 
+  # Response objects hold references to the HTTP connection (a socket), which
+  # can't be cached. Cache only the plain data and rebuild the response.
+  def serialize_solr_response(response)
+    {
+      data: response.to_hash,
+      request_params: response.request_params.to_hash
+    }
+  end
+
+  def deserialize_solr_response(cached)
+    return cached if cached.is_a?(Blacklight::Solr::Response)
+    return unless cached.is_a?(Hash)
+
+    cached_hash = cached.with_indifferent_access
+    data = cached_hash[:data]
+    request_params = cached_hash[:request_params]
+    return unless data.is_a?(Hash) && request_params.is_a?(Hash)
+
+    Blacklight::Solr::Response.new(data,
+                                   request_params,
+                                   document_model: blacklight_config.document_model,
+                                   blacklight_config: blacklight_config)
+  end
+
   def log_cache_state(cache_state, cache_key)
     return unless cache_state && cache_key
 
@@ -95,6 +143,8 @@ module SolrCaching
       logger.info "Cache hit: Got Solr response from cache for key: #{cache_key}"
     when 'cache miss'
       logger.info "Cache miss: Generated Solr response for cache key: #{cache_key}"
+    when 'cache invalid'
+      logger.warn "Cache invalid: Regenerated Solr response for cache key: #{cache_key}"
     end
   end
 end
