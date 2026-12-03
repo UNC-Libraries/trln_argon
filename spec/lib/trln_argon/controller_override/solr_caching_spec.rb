@@ -22,6 +22,7 @@ RSpec.describe SolrCaching do
       )
     end
 
+    # rubocop:disable RSpec/MultipleExpectations
     it 'handles cached payloads with string keys' do
       cached = {
         'data' => response.to_hash,
@@ -34,6 +35,7 @@ RSpec.describe SolrCaching do
       expect(deserialized.to_hash.dig('response', 'numFound')).to eq(1)
       expect(deserialized.request_params['q']).to eq('*:*')
     end
+    # rubocop:enable RSpec/MultipleExpectations
 
     it 'accepts an already-deserialized Solr response' do
       deserialized = instance.send(:deserialize_solr_response, response)

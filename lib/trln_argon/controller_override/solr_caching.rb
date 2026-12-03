@@ -44,6 +44,7 @@ module SolrCaching
   end
   # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
+  # rubocop:disable Metrics/MethodLength, Metrics/AbcSize
   def cached_advanced_index
     return if request.method == :post
 
@@ -69,6 +70,7 @@ module SolrCaching
 
     log_cache_state(cache_state, adv_index_cache_key)
   end
+  # rubocop:enable Metrics/MethodLength, Metrics/AbcSize
 
   private
 
